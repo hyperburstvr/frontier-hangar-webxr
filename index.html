@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#090e12">
+  <meta name="description" content="Step into a frontier dropship hangar in Meta Quest Browser.">
+  <title>Frontier Hangar | WebXR Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --orange: #ff6a2a;
+      --ice: #81d8f4;
+      --paper: #e8e8df;
+      --muted: #9da8aa;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #090e12; }
+    body { font-family: "DM Mono", monospace; color: var(--paper); }
+    canvas.scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .grain {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .14;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+    }
+    .frame { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+    .topline {
+      position: absolute; top: max(22px, env(safe-area-inset-top)); left: max(24px, env(safe-area-inset-left));
+      right: max(24px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: #b7c0bf;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { width: 24px; height: 24px; border: 1px solid var(--orange); transform: rotate(45deg); position: relative; }
+    .brand-mark::after { content: ""; position: absolute; inset: 5px; background: var(--orange); }
+    .status { display: flex; align-items: center; gap: 8px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #8ef0c0; box-shadow: 0 0 12px #8ef0c0; }
+    .hero {
+      position: absolute; left: max(7vw, 26px); bottom: max(12vh, 68px); width: min(440px, 84vw);
+      padding-left: 20px; border-left: 2px solid var(--orange); text-shadow: 0 2px 24px #000;
+    }
+    .eyebrow { color: var(--orange); font-size: 10px; letter-spacing: .24em; text-transform: uppercase; margin: 0 0 10px; }
+    h1 { font-family: "Barlow Condensed", sans-serif; font-size: clamp(48px, 8vw, 92px); line-height: .83; text-transform: uppercase; margin: 0; letter-spacing: -.025em; font-weight: 800; }
+    .hero p { color: #c2c9c7; font-size: 11px; line-height: 1.8; max-width: 340px; margin: 16px 0 22px; }
+    .actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    #enter-vr-button, .fallback-button {
+      pointer-events: auto; appearance: none; border: 0; border-radius: 0; padding: 14px 22px;
+      background: var(--orange); color: #111518; font: 700 11px "DM Mono", monospace;
+      letter-spacing: .16em; text-transform: uppercase; cursor: pointer; min-height: 48px;
+      box-shadow: 0 0 25px #ff6a2a40;
+    }
+    #enter-vr-button:hover, .fallback-button:hover { background: #ff8a50; }
+    .hint { color: #a9b3b2; font-size: 9px; letter-spacing: .08em; }
+    .corner {
+      position: absolute; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom));
+      color: #a9b3b2; font-size: 9px; text-align: right; line-height: 1.8; letter-spacing: .1em; text-transform: uppercase;
+    }
+    .no-vr { display: none; pointer-events: auto; color: var(--muted); font-size: 10px; margin-top: 12px; }
+    .vr-ready .no-vr { display: none; }
+    .vr-unavailable .no-vr { display: block; }
+    .hide-ui .frame, .hide-ui .grain { display: none; }
+    @media (max-width: 600px) {
+      .topline { font-size: 8px; }
+      .hero { bottom: max(10vh, 64px); }
+      .corner { font-size: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="scene" id="scene"></canvas>
+  <div class="grain"></div>
+  <div class="frame">
+    <header class="topline">
+      <div class="brand"><span class="brand-mark"></span><span>Frontier // Hangar 07</span></div>
+      <div class="status"><span class="status-dot"></span><span>Systems nominal</span></div>
+    </header>
+    <main class="hero">
+      <p class="eyebrow">Personal quarters · Frontier territory</p>
+      <h1>Drop<br>in.</h1>
+      <p>A quiet moment between sorties. Look around a remote frontier hangar, where a dropship is on standby and a utility mech waits in its bay.</p>
+      <div class="actions">
+        <div id="vr-button-slot"></div>
+        <span class="hint">Best experienced in your headset</span>
+      </div>
+      <p class="no-vr">Immersive VR is not available in this browser. Open this page in Meta Quest Browser.</p>
+    </main>
+    <aside class="corner">Independent WebXR experience<br>Look around · take it in</aside>
+  </div>
+
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js";
+    import { VRButton } from "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/webxr/VRButton.js";
+
+    const canvas = document.querySelector("#scene");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x101a20);
+    scene.fog = new THREE.Fog(0x101a20, 13, 36);
+
+    const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.08, 70);
+    camera.position.set(0, 1.65, 7.8);
+    camera.lookAt(0, 2, -2);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.xr.enabled = true;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const mat = (color, metalness = 0.25, roughness = 0.65, extra = {}) =>
+      new THREE.MeshStandardMaterial({ color, metalness, roughness, ...extra });
+    const steel = mat(0x333b3d, 0.72, 0.42);
+    const darkSteel = mat(0x151b1e, 0.76, 0.42);
+    const armor = mat(0x626963, 0.62, 0.44);
+    const orange = mat(0xff6428, 0.28, 0.45);
+    const glowOrange = mat(0xff6327, 0.1, 0.32, { emissive: 0xff3d12, emissiveIntensity: 1.4 });
+    const glowBlue = mat(0x65d8ff, 0.12, 0.26, { emissive: 0x168ac7, emissiveIntensity: 1.7 });
+    const glowMint = mat(0x43f0c0, 0.12, 0.26, { emissive: 0x0dc89f, emissiveIntensity: 1.2 });
+    const glass = mat(0x145276, 0.35, 0.2, { emissive: 0x06324a, emissiveIntensity: 0.9 });
+
+    scene.add(new THREE.HemisphereLight(0x9bc7df, 0x1b1715, 1.15));
+    const key = new THREE.DirectionalLight(0xc9e7ff, 2.3);
+    key.position.set(-5, 10, 5);
+    scene.add(key);
+    const warm = new THREE.PointLight(0xff6b31, 34, 15, 2);
+    warm.position.set(0, 4.3, -3);
+    scene.add(warm);
+    const cool = new THREE.PointLight(0x277ca8, 26, 13, 2);
+    cool.position.set(4, 3.5, 1);
+    scene.add(cool);
+
+    function box(name, x, y, z, sx, sy, sz, material, parent = scene) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), material);
+      mesh.name = name;
+      mesh.position.set(x, y, z);
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      parent.add(mesh);
+      return mesh;
+    }
+    function cylinder(name, x, y, z, radiusTop, radiusBottom, height, material, parent = scene, sides = 16) {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radiusTop, radiusBottom, height, sides), material);
+      mesh.name = name;
+      mesh.position.set(x, y, z);
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // Broad, uncluttered shapes keep the hangar comfortable and readable in VR.
+    box("Hangar deck", 0, -0.12, -1, 14, 0.24, 18, darkSteel);
+    box("Rear bulkhead", 0, 3.4, -10, 14, 7, 0.35, steel);
+    box("West bulkhead", -7, 3.4, -1, 0.35, 7, 18, steel);
+    box("East bulkhead", 7, 3.4, -1, 0.35, 7, 18, steel);
+    box("Ceiling", 0, 7, -1, 14, 0.35, 18, darkSteel);
+    for (let z = -9; z <= 7; z += 2.5) {
+      box("West structural rib", -6.72, 3.4, z, 0.22, 6.8, 0.24, darkSteel);
+      box("East structural rib", 6.72, 3.4, z, 0.22, 6.8, 0.24, darkSteel);
+    }
+    for (let x = -6; x <= 6; x += 2) {
+      box("Deck panel seam", x, 0.012, -1, 0.025, 0.018, 17.5, orange);
+    }
+    for (const z of [-8, -3, 2, 6]) {
+      box("Ceiling crossbeam", 0, 6.72, z, 13.5, 0.2, 0.28, steel);
+    }
+
+    // A long observation port gives the room depth without obscuring its structure.
+    box("Observation glass", 0, 4.25, -9.78, 7.2, 2.5, 0.06, glass);
+    for (const x of [-3.7, 0, 3.7]) box("Window mullion", x, 4.25, -9.68, 0.1, 2.8, 0.16, darkSteel);
+    box("Window sill", 0, 2.88, -9.68, 7.6, 0.16, 0.35, orange);
+
+    // Luminous floor rails and a modest landing circle.
+    for (const x of [-5.8, 5.8]) {
+      box("Guidance strip", x, 0.025, -1, 0.09, 0.04, 15, glowOrange);
+    }
+    const pad = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.055, 8, 72), glowMint);
+    pad.rotation.x = Math.PI / 2;
+    pad.position.set(0, 0.045, -1.7);
+    scene.add(pad);
+    box("Pad center line", 0, 0.045, -1.7, 0.08, 0.04, 2.4, glowMint);
+
+    // Small utility mech parked safely in its service cradle.
+    const mech = new THREE.Group();
+    mech.position.set(-3.35, 0, -4.25);
+    scene.add(mech);
+    box("Mech torso", 0, 2.55, 0, 1.35, 1.75, 0.95, armor, mech);
+    box("Mech chest armor", 0, 2.65, 0.51, 1.15, 0.8, 0.12, steel, mech);
+    box("Mech chest stripe", 0, 2.65, 0.59, 0.15, 0.68, 0.05, orange, mech);
+    box("Mech head", 0, 3.72, 0, 0.78, 0.46, 0.68, armor, mech);
+    box("Mech visor", 0, 3.75, 0.36, 0.55, 0.11, 0.04, glowBlue, mech);
+    for (const side of [-1, 1]) {
+      box("Mech shoulder", side * 0.95, 2.95, 0, 0.6, 0.58, 0.78, steel, mech);
+      box("Mech arm", side * 1.02, 2.04, 0, 0.34, 1.25, 0.38, darkSteel, mech);
+      box("Mech hip", side * 0.44, 1.35, 0, 0.52, 0.42, 0.52, darkSteel, mech);
+      box("Mech leg", side * 0.44, 0.76, 0, 0.43, 0.95, 0.48, armor, mech);
+      box("Mech foot", side * 0.44, 0.18, 0.17, 0.58, 0.22, 0.76, darkSteel, mech);
+    }
+    for (const x of [-1.4, 1.4]) {
+      cylinder("Mech service cradle", x, 0.34, -0.03, 0.12, 0.12, 0.68, orange, mech, 10);
+    }
+
+    // A parked, stylized dropship silhouette.
+    const ship = new THREE.Group();
+    ship.position.set(3.35, 1.55, -4.3);
+    ship.rotation.y = -0.18;
+    scene.add(ship);
+    box("Dropship fuselage", 0, 0, 0, 2.35, 0.9, 3.65, armor, ship);
+    box("Dropship nose", 0, -0.05, 2, 1.75, 0.66, 1.15, steel, ship);
+    box("Dropship cockpit", 0, 0.32, 1.95, 1.35, 0.25, 0.72, glass, ship);
+    box("Dropship orange stripe", 0, 0.47, -0.1, 2.38, 0.1, 2.05, orange, ship);
+    for (const side of [-1, 1]) {
+      box("Dropship wing", side * 1.7, -0.1, 0, 1.8, 0.13, 1.55, steel, ship);
+      box("Dropship engine", side * 1.05, -0.16, -1.55, 0.62, 0.56, 1.3, darkSteel, ship);
+      cylinder("Engine glow", side * 1.05, -0.16, -2.22, 0.2, 0.2, 0.07, glowBlue, ship, 18).rotation.x = Math.PI / 2;
+    }
+
+    // Command station with a floating, luminous status display.
+    box("Command desk", 0, 0.62, 4.4, 3.25, 0.85, 0.9, darkSteel);
+    box("Command display", 0, 1.42, 4.02, 2.8, 0.78, 0.08, glowBlue);
+    for (let x = -1; x <= 1; x += 0.5) box("Display grid", x, 1.42, 3.96, 0.025, 0.62, 0.02, glowOrange);
+    box("Desk control rail", 0, 1.03, 4.83, 2.4, 0.06, 0.25, orange);
+
+    // Procedural warning lights and far-off stars beyond the observation window.
+    const starGeometry = new THREE.BufferGeometry();
+    const starPositions = [];
+    for (let i = 0; i < 180; i++) {
+      starPositions.push((Math.random() - 0.5) * 55, Math.random() * 18 - 2, -18 - Math.random() * 32);
+    }
+    starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+    const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({ color: 0x9fdfff, size: 0.06 }));
+    scene.add(stars);
+
+    const vrButton = VRButton.createButton(renderer);
+    vrButton.textContent = "ENTER HANGAR VR";
+    vrButton.id = "enter-vr-button";
+    document.querySelector("#vr-button-slot").appendChild(vrButton);
+    document.documentElement.classList.add("vr-ready");
+    if (!navigator.xr) document.documentElement.classList.add("vr-unavailable");
+
+    renderer.xr.addEventListener("sessionstart", () => {
+      camera.position.set(0, 0, 7.8);
+      camera.rotation.set(0, 0, 0);
+      document.body.classList.add("hide-ui");
+    });
+    renderer.xr.addEventListener("sessionend", () => {
+      camera.position.set(0, 1.65, 7.8);
+      camera.lookAt(0, 2, -2);
+      document.body.classList.remove("hide-ui");
+    });
+    renderer.setAnimationLoop((time) => {
+      warm.intensity = 32 + Math.sin(time * 0.0007) * 1.5;
+      renderer.render(scene, camera);
+    });
+
+    addEventListener("resize", () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+  </script>
+</body>
+</html>
